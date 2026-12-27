@@ -1,0 +1,25 @@
+{
+  "name": "compras-en-familia",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "deploy": "wrangler deploy",
+    "dev": "wrangler dev"
+  },
+  "devDependencies": {
+    "wrangler": "4.177.0"
+  },
+  "cloudflare": {
+    "bindings": {
+      "CLAVE": {
+        "description": "Clave de la familia para entrar a la app. Usa 10 letras o más."
+      },
+      "DB": {
+        "description": "Base de datos donde se guardan las listas."
+      },
+      "AI": {
+        "description": "Lee las fotos de boletas y precios."
+      }
+    }
+  }
+}

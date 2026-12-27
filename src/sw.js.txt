@@ -1,0 +1,6 @@
+// Abre la app aunque no haya señal: primero intenta la versión nueva y, si no puede, usa la guardada.
+const C='compras-1',F=['/','/nube.js','/app.js','/manifest.webmanifest','/icono-180.png'];
+addEventListener('install',e=>{skipWaiting();e.waitUntil(caches.open(C).then(c=>c.addAll(F)))});
+addEventListener('activate',e=>e.waitUntil(clients.claim()));
+addEventListener('fetch',e=>{const u=new URL(e.request.url);if(e.request.method!=='GET'||u.origin!==location.origin||!F.includes(u.pathname))return;
+  e.respondWith((async()=>{const c=await caches.open(C);try{const r=await fetch(e.request,{signal:AbortSignal.timeout(5000)});if(r.ok)c.put(u.pathname,r.clone());return r}catch{return await c.match(u.pathname)||Response.error()}})())});
