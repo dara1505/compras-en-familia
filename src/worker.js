@@ -10,7 +10,10 @@ const MODELOS=['@cf/google/gemma-4-26b-a4b-it','@cf/mistralai/mistral-small-3.1-
 const RUTA=/^(items|listas|personas|pagos)\/[A-Za-z0-9_-]{1,80}$/;
 const json=(d,status=200)=>Response.json(d,{status,headers:{'cache-control':'no-store'}});
 const huella=async t=>new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t)));
-async function claveOk(req,env){let c='';try{c=decodeURIComponent(req.headers.get('x-clave')||'')}catch{}const[a,b]=await Promise.all([huella(c),huella(env.CLAVE)]);let d=0;for(let i=0;i<a.length;i++)d|=a[i]^b[i];return d===0}
+// la clave no distingue mayúsculas ni espacios al inicio o al final: el iPhone los agrega solo
+const limpia=t=>String(t||'').normalize('NFC').trim().toLowerCase();
+const falta=env=>!env.DB?'Falta conectar la base de datos con el nombre DB.':!limpia(env.CLAVE)?'Todavía no llega la clave a la app. Revisa que esté en Variables and Secrets con el nombre CLAVE.':limpia(env.CLAVE).length<10?'La clave guardada en Cloudflare es muy corta. Cámbiala por una de 10 letras o más.':'';
+async function claveOk(req,env){let c='';try{c=decodeURIComponent(req.headers.get('x-clave')||'')}catch{}const[a,b]=await Promise.all([huella(limpia(c)),huella(limpia(env.CLAVE))]);let d=0;for(let i=0;i<a.length;i++)d|=a[i]^b[i];return d===0}
 let lista=false;
 async function prepara(env){if(lista)return;await env.DB.batch([
   env.DB.prepare('CREATE TABLE IF NOT EXISTS docs(r TEXT PRIMARY KEY,d TEXT NOT NULL,v INTEGER NOT NULL,x INTEGER NOT NULL DEFAULT 0)'),
@@ -59,11 +62,11 @@ export default{async fetch(req,env){
     case'/manifest.webmanifest':return sirve(JSON.stringify({name:'Compras en familia',short_name:'Compras',lang:'es',start_url:'/',display:'standalone',background_color:'#5e3a68',theme_color:'#5e3a68',icons:[{src:'/icono-180.png',sizes:'180x180',type:'image/png'},{src:'/icono-512.png',sizes:'512x512',type:'image/png'}]}),'application/manifest+json');
     case'/icono-180.png':return sirve(png(ICONO180),'image/png');
     case'/icono-512.png':return sirve(png(ICONO512),'image/png');
+    case'/api/estado':return json({falta:falta(env)});
     default:return new Response('No existe',{status:404});
   }
   if(req.method!=='POST'||(p!=='/api/sync'&&p!=='/api/ia'))return new Response('No existe',{status:404});
-  if(!env.DB)return json({e:'Falta conectar la base de datos con el nombre DB.'},503);
-  if((env.CLAVE||'').length<10)return json({e:'Falta poner CLAVE en Cloudflare, de 10 letras o más.'},503);
+  const f=falta(env);if(f)return json({e:f},503);
   if(!await claveOk(req,env))return json({e:'clave'},401);
   try{return await(p==='/api/sync'?sync:ia)(req,env)}catch(e){console.log('error',p,String(e?.message||e));return json({e:'error'},500)}
 }};
