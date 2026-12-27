@@ -5,5 +5,5 @@
   "workers_dev": true,
   "observability": { "enabled": true },
   "ai": { "binding": "AI" },
-  "d1_databases": [{ "binding": "DB", "database_name": "compras-en-familia", "database_id": "00000000-0000-0000-0000-000000000000" }]
+  "d1_databases": [{ "binding": "DB", "database_name": "compras-en-familia" }]
 }
